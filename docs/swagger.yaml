@@ -1,0 +1,260 @@
+openapi: 3.2.0
+info:
+  title: Subscription Service API
+  description: API для управления подписками пользователей
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Dev server
+
+paths:
+  /subscriptions:
+    post:
+      summary: Создать подписку
+      description: Добавляет новую подписку. 
+      tags:
+        - Subscriptions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSubscriptionRequest'
+      responses:
+        '201':
+          description: Подписка создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '400':
+          description: Неверные данные
+        '500':
+          description: Внутренняя ошибка
+
+    get:
+      summary: Список подписок
+      description: Возвращает все подписки
+      tags:
+        - Subscriptions
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Subscription'
+        '500':
+          description: Внутренняя ошибка
+
+  /subscriptions/{id}:
+    get:
+      summary: Получить подписку
+      description: Возвращает подписку по ID
+      tags:
+        - Subscriptions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID подписки
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '404':
+          description: Не найдено
+        '500':
+          description: Внутренняя ошибка
+
+    put:
+      summary: Обновить подписку
+      description: Обновляет поля подписки. Передавайте только нужные поля.
+      tags:
+        - Subscriptions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSubscriptionRequest'
+      responses:
+        '200':
+          description: Подписка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '400':
+          description: Неверные данные
+        '404':
+          description: Не найдено
+        '500':
+          description: Внутренняя ошибка
+
+    delete:
+      summary: Удалить подписку
+      description: Удаляет подписку по ID
+      tags:
+        - Subscriptions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Подписка удалена
+        '404':
+          description: Не найдено
+        '500':
+          description: Внутренняя ошибка
+
+  /subscriptions/total-cost:
+    get:
+      summary: Суммарная стоимость
+      description: Рассчитывает сумму подписок за указанный период с фильтрацией
+      tags:
+        - Subscriptions
+      parameters:
+        - name: period_start
+          in: query
+          required: true
+          description: Начало периода (MM-YYYY)
+          schema:
+            type: string
+            pattern: '^\d{2}-\d{4}$'
+            example: "01-2025"
+        - name: period_end
+          in: query
+          required: true
+          description: Конец периода (MM-YYYY)
+          schema:
+            type: string
+            pattern: '^\d{2}-\d{4}$'
+            example: "12-2025"
+        - name: user_id
+          in: query
+          required: false
+          description: Фильтр по пользователю (UUID)
+          schema:
+            type: string
+            format: uuid
+        - name: service_name
+          in: query
+          required: false
+          description: Фильтр по названию сервиса
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotalCostResponse'
+        '400':
+          description: Неверные параметры
+        '500':
+          description: Внутренняя ошибка
+
+components:
+  schemas:
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        service_name:
+          type: string
+          example: "Yandex Plus"
+        price:
+          type: integer
+          example: 400
+        user_id:
+          type: string
+          format: uuid
+          example: "60601fee-2bf1-4721-ae6f-7636e79a0cba"
+        start_date:
+          type: string
+          pattern: '^\d{2}-\d{4}$'
+          example: "07-2025"
+        end_date:
+          type: string
+          pattern: '^\d{2}-\d{4}$'
+          nullable: true
+          example: "12-2025"
+
+    CreateSubscriptionRequest:
+      type: object
+      required:
+        - service_name
+        - price
+        - user_id
+        - start_date
+      properties:
+        service_name:
+          type: string
+          example: "Yandex Plus"
+        price:
+          type: integer
+          example: 400
+        user_id:
+          type: string
+          format: uuid
+          example: "60601fee-2bf1-4721-ae6f-7636e79a0cba"
+        start_date:
+          type: string
+          pattern: '^\d{2}-\d{4}$'
+          example: "07-2025"
+        end_date:
+          type: string
+          pattern: '^\d{2}-\d{4}$'
+          nullable: true
+          example: "12-2025"
+
+    UpdateSubscriptionRequest:
+      type: object
+      properties:
+        service_name:
+          type: string
+          example: "Yandex Plus"
+        price:
+          type: integer
+          example: 500
+        start_date:
+          type: string
+          pattern: '^\d{2}-\d{4}$'
+          example: "07-2025"
+        end_date:
+          type: string
+          pattern: '^\d{2}-\d{4}$'
+          nullable: true
+          example: "01-2026"
+
+    TotalCostResponse:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 1200
